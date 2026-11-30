@@ -486,4 +486,12 @@ define postgresql::server::grant (
   if defined(Postgresql::Server::Database["${_title_prefix}${db}"]) {
     Postgresql::Server::Database["${_title_prefix}${db}"] -> Postgresql_psql["${_title_prefix}grant:${name}"]
   }
+
+  if $object_name {
+    $_grant_schema = $object_name ? {
+      Array   => $object_name[0],
+      default => $object_name,
+    }
+    Postgresql::Server::Schema <| db == $db and schema == $_grant_schema and instance == $instance |> -> Postgresql_psql["${_title_prefix}grant:${name}"]
+  }
 }

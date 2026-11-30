@@ -33,6 +33,7 @@ define postgresql::server::schema (
   String[1]            $instance         = 'main',
 ) {
   Postgresql::Server::Db <| dbname == $db and instance == $instance |> -> Postgresql::Server::Schema[$name]
+  Postgresql::Server::Database <| dbname == $db and instance == $instance |> -> Postgresql::Server::Schema[$name]
 
   # If the connection settings do not contain a port, then use the local server port
   $port_override = pick($connect_settings['PGPORT'], $port)
