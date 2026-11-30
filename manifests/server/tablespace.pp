@@ -4,6 +4,10 @@
 # @param manage_location Set to false if you have file{ $location: } already defined
 # @param owner Specifies the default owner of the tablespace.
 # @param spcname Specifies the name of the tablespace.
+# @param db Database to run the tablespace statements against. Any existing
+#   database works (pg_tablespace is a shared catalog); 'postgres' always
+#   exists on main and additional instances alike, and without it psql would
+#   default to a database named after psql_user.
 # @param connect_settings Specifies a hash of environment variables used when connecting to a remote server.
 # @param port the port of the postgresql instance that sould be used.
 # @param user Sets the OS user to run psql
@@ -18,6 +22,7 @@ define postgresql::server::tablespace (
   Boolean              $manage_location = true,
   Optional[String[1]]  $owner   = undef,
   String[1]            $spcname = $title,
+  String[1]            $db      = 'postgres',
   Hash                 $connect_settings = $postgresql::server::default_connect_settings,
   Stdlib::Port         $port             = $postgresql::server::port,
   String[1]            $user             = $postgresql::server::user,
@@ -35,6 +40,7 @@ define postgresql::server::tablespace (
     psql_user        => $user,
     psql_group       => $group,
     psql_path        => $psql_path,
+    db               => $db,
     port             => $port_override,
     connect_settings => $connect_settings,
     cwd              => $module_workdir,
