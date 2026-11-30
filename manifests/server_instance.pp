@@ -73,7 +73,7 @@ define postgresql::server_instance (
     * => $initdb_settings,
   }
   postgresql::server::instance::config { $instance_name:
-    * => $config_settings,
+    * => { 'user' => $instance_user, 'group' => $instance_group } + $config_settings,
   }
   postgresql::server::instance::service { $instance_name:
     *    => $service_settings,
