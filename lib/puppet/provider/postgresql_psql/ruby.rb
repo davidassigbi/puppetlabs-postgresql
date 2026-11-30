@@ -62,6 +62,8 @@ Puppet::Type.type(:postgresql_psql).provide(:ruby) do
                                                       override_locale: true,
                                                       custom_environment: environment,
                                                       sensitive: resource[:sensitive] == :true)
-    [output, $CHILD_STATUS.dup]
+    # NOTE: do not .dup the status: Process::Status#dup returns a zero-valued
+    # object on modern rubies, silently turning every failure into a success.
+    [output, $CHILD_STATUS]
   end
 end
