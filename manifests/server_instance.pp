@@ -8,7 +8,10 @@
 # @param initdb_settings Specifies a hash witn parameters for postgresql::server::instance::initdb
 # @param config_settings Specifies a hash with parameters for postgresql::server::instance::config
 # @param service_settings Specifies a hash with parameters for postgresql::server:::instance::service
-# @param passwd_settings Specifies a hash with parameters for postgresql::server::instance::passwd
+# @param passwd_settings Specifies a hash with parameters for postgresql::server::instance::passwd.
+#   The superuser password exec is only created when it sets postgres_password
+#   explicitly; the global postgresql::server::postgres_password is not applied
+#   to additional instances.
 # @param roles Specifies a hash from which to generate postgresql::server::role resources.
 # @param config_entries Specifies a hash from which to generate postgresql::server::config_entry resources.
 # @param pg_hba_rules Specifies a hash from which to generate postgresql::server::pg_hba_rule resources.
@@ -84,8 +87,24 @@ define postgresql::server_instance (
     service_status => $service_settings['service_status'],
     service_reload => "systemctl reload ${service_settings['service_name']}.service",
   }
-  postgresql::server::instance::passwd { $instance_name:
-    * => $passwd_settings,
+  Postgresql::Server::Instance::Initdb[$instance_name]
+  -> Postgresql::Server::Instance::Config[$instance_name]
+  -> Postgresql::Server::Instance::Service[$instance_name]
+
+  # Manage the instance superuser password only when it is explicitly set on
+  # the instance: the global postgres_password must not leak here (instance
+  # clusters have no 'postgres' role — initdb ran as the instance user — and
+  # their pg_hba offers the define's TCP+password unless-check no way to
+  # succeed, causing ALTER ROLE churn every run).
+  if $passwd_settings['postgres_password'] {
+    postgresql::server::instance::passwd { $instance_name:
+      *     => $passwd_settings,
+      user  => $instance_user,
+      group => $instance_group,
+      port  => $config_settings['port'],
+    }
+    Postgresql::Server::Instance::Service[$instance_name]
+    -> Postgresql::Server::Instance::Passwd[$instance_name]
   }
 
   $roles.each |$rolename, $role| {
