@@ -4,6 +4,10 @@
 # @param manage_location Set to false if you have file{ $location: } already defined
 # @param owner Specifies the default owner of the tablespace.
 # @param spcname Specifies the name of the tablespace.
+# @param db Database to run the tablespace statements against. Any existing
+#   database works (pg_tablespace is a shared catalog); 'postgres' always
+#   exists on main and additional instances alike, and without it psql would
+#   default to a database named after psql_user.
 # @param connect_settings Specifies a hash of environment variables used when connecting to a remote server.
 # @param port the port of the postgresql instance that sould be used.
 # @param user Sets the OS user to run psql
@@ -18,6 +22,7 @@ define postgresql::server::tablespace (
   Boolean              $manage_location = true,
   Optional[String[1]]  $owner   = undef,
   String[1]            $spcname = $title,
+  String[1]            $db      = 'postgres',
   Hash                 $connect_settings = $postgresql::server::default_connect_settings,
   Stdlib::Port         $port             = $postgresql::server::port,
   String[1]            $user             = $postgresql::server::user,
@@ -29,10 +34,13 @@ define postgresql::server::tablespace (
   # If the connection settings do not contain a port, then use the local server port
   $port_override = pick($connect_settings['PGPORT'], $port)
 
+  $_title_prefix = postgresql::instance_title_prefix($instance)
+
   Postgresql_psql {
     psql_user        => $user,
     psql_group       => $group,
     psql_path        => $psql_path,
+    db               => $db,
     port             => $port_override,
     connect_settings => $connect_settings,
     cwd              => $module_workdir,
@@ -63,20 +71,21 @@ define postgresql::server::tablespace (
     }
   }
 
-  postgresql_psql { "CREATE TABLESPACE \"${spcname}\"":
+  postgresql_psql { "${_title_prefix}CREATE TABLESPACE \"${spcname}\"":
     command => "CREATE TABLESPACE \"${spcname}\" LOCATION '${location}'",
     unless  => "SELECT 1 FROM pg_tablespace WHERE spcname = '${spcname}'",
     require => File[$location],
   }
 
   if $owner {
-    postgresql_psql { "ALTER TABLESPACE \"${spcname}\" OWNER TO \"${owner}\"":
+    postgresql_psql { "${_title_prefix}ALTER TABLESPACE \"${spcname}\" OWNER TO \"${owner}\"":
+      command => "ALTER TABLESPACE \"${spcname}\" OWNER TO \"${owner}\"",
       unless  => "SELECT 1 FROM pg_tablespace JOIN pg_roles rol ON spcowner = rol.oid WHERE spcname = '${spcname}' AND rolname = '${owner}'", # lint:ignore:140chars
-      require => Postgresql_psql["CREATE TABLESPACE \"${spcname}\""],
+      require => Postgresql_psql["${_title_prefix}CREATE TABLESPACE \"${spcname}\""],
     }
 
-    if defined(Postgresql::Server::Role[$owner]) {
-      Postgresql::Server::Role[$owner] -> Postgresql_psql["ALTER TABLESPACE \"${spcname}\" OWNER TO \"${owner}\""]
+    if defined(Postgresql::Server::Role["${_title_prefix}${owner}"]) {
+      Postgresql::Server::Role["${_title_prefix}${owner}"] -> Postgresql_psql["${_title_prefix}ALTER TABLESPACE \"${spcname}\" OWNER TO \"${owner}\""]
     }
   }
 }

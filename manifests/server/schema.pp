@@ -32,7 +32,8 @@ define postgresql::server::schema (
   Stdlib::Absolutepath $module_workdir   = $postgresql::server::module_workdir,
   String[1]            $instance         = 'main',
 ) {
-  Postgresql::Server::Db <| dbname == $db |> -> Postgresql::Server::Schema[$name]
+  Postgresql::Server::Db <| dbname == $db and instance == $instance |> -> Postgresql::Server::Schema[$name]
+  Postgresql::Server::Database <| dbname == $db and instance == $instance |> -> Postgresql::Server::Schema[$name]
 
   # If the connection settings do not contain a port, then use the local server port
   $port_override = pick($connect_settings['PGPORT'], $port)
@@ -48,21 +49,23 @@ define postgresql::server::schema (
     instance         => $instance,
   }
 
-  postgresql_psql { "${db}: CREATE SCHEMA \"${schema}\"":
+  $_title_prefix = postgresql::instance_title_prefix($instance)
+
+  postgresql_psql { "${_title_prefix}${db}: CREATE SCHEMA \"${schema}\"":
     command => "CREATE SCHEMA \"${schema}\"",
     unless  => "SELECT 1 FROM pg_namespace WHERE nspname = '${schema}'",
     require => Class['postgresql::server'],
   }
 
   if $owner {
-    postgresql_psql { "${db}: ALTER SCHEMA \"${schema}\" OWNER TO \"${owner}\"":
+    postgresql_psql { "${_title_prefix}${db}: ALTER SCHEMA \"${schema}\" OWNER TO \"${owner}\"":
       command => "ALTER SCHEMA \"${schema}\" OWNER TO \"${owner}\"",
       unless  => "SELECT 1 FROM pg_namespace JOIN pg_roles rol ON nspowner = rol.oid WHERE nspname = '${schema}' AND rolname = '${owner}'",
-      require => Postgresql_psql["${db}: CREATE SCHEMA \"${schema}\""],
+      require => Postgresql_psql["${_title_prefix}${db}: CREATE SCHEMA \"${schema}\""],
     }
 
-    if defined(Postgresql::Server::Role[$owner]) {
-      Postgresql::Server::Role[$owner] -> Postgresql_psql["${db}: ALTER SCHEMA \"${schema}\" OWNER TO \"${owner}\""]
+    if defined(Postgresql::Server::Role["${_title_prefix}${owner}"]) {
+      Postgresql::Server::Role["${_title_prefix}${owner}"] -> Postgresql_psql["${_title_prefix}${db}: ALTER SCHEMA \"${schema}\" OWNER TO \"${owner}\""]
     }
   }
 }

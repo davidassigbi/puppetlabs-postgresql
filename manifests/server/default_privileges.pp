@@ -161,7 +161,9 @@ define postgresql::server::default_privileges (
   $unless_cmd = sprintf($_unless, $role, $_check_privilege, $_check_target_role, $_check_schema, $_check_type)
   $grant_cmd = sprintf($sql_command, $_target_role, $_schema, $_privilege, $_object_type, $role)
 
-  postgresql_psql { "default_privileges:${name}":
+  $_title_prefix = postgresql::instance_title_prefix($instance)
+
+  postgresql_psql { "${_title_prefix}default_privileges:${name}":
     command          => $grant_cmd,
     db               => $db,
     port             => $port_override,
@@ -174,11 +176,11 @@ define postgresql::server::default_privileges (
     instance         => $instance,
   }
 
-  if defined(Postgresql::Server::Role[$role]) {
-    Postgresql::Server::Role[$role] -> Postgresql_psql["default_privileges:${name}"]
+  if defined(Postgresql::Server::Role["${_title_prefix}${role}"]) {
+    Postgresql::Server::Role["${_title_prefix}${role}"] -> Postgresql_psql["${_title_prefix}default_privileges:${name}"]
   }
 
-  if defined(Postgresql::Server::Database[$db]) {
-    Postgresql::Server::Database[$db] -> Postgresql_psql["default_privileges:${name}"]
+  if defined(Postgresql::Server::Database["${_title_prefix}${db}"]) {
+    Postgresql::Server::Database["${_title_prefix}${db}"] -> Postgresql_psql["${_title_prefix}default_privileges:${name}"]
   }
 }

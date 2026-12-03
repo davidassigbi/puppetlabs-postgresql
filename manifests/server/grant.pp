@@ -464,7 +464,9 @@ define postgresql::server::grant (
     default => sprintf($sql_command, $_privilege, $_object_type, $_togrant_object, $arguments, $_query_role),
   }
 
-  postgresql_psql { "grant:${name}":
+  $_title_prefix = postgresql::instance_title_prefix($instance)
+
+  postgresql_psql { "${_title_prefix}grant:${name}":
     command          => $grant_cmd,
     db               => $on_db,
     port             => $port_override,
@@ -477,11 +479,19 @@ define postgresql::server::grant (
     onlyif           => $_onlyif,
   }
 
-  if defined(Postgresql::Server::Role[$role]) {
-    Postgresql::Server::Role[$role] -> Postgresql_psql["grant:${name}"]
+  if defined(Postgresql::Server::Role["${_title_prefix}${role}"]) {
+    Postgresql::Server::Role["${_title_prefix}${role}"] -> Postgresql_psql["${_title_prefix}grant:${name}"]
   }
 
-  if defined(Postgresql::Server::Database[$db]) {
-    Postgresql::Server::Database[$db] -> Postgresql_psql["grant:${name}"]
+  if defined(Postgresql::Server::Database["${_title_prefix}${db}"]) {
+    Postgresql::Server::Database["${_title_prefix}${db}"] -> Postgresql_psql["${_title_prefix}grant:${name}"]
+  }
+
+  if $object_name {
+    $_grant_schema = $object_name ? {
+      Array   => $object_name[0],
+      default => $object_name,
+    }
+    Postgresql::Server::Schema <| db == $db and schema == $_grant_schema and instance == $instance |> -> Postgresql_psql["${_title_prefix}grant:${name}"]
   }
 }
