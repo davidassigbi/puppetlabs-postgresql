@@ -18,7 +18,7 @@ describe 'postgresql::instance_title_prefix' do
   end
 
   context 'with default configuration (true)' do
-    it { is_expected.to run.with_params('main').and_return('') }
+    it { is_expected.to run.with_params('main').and_return('main|') }
     it { is_expected.to run.with_params('inst1').and_return('inst1|') }
   end
 
@@ -40,6 +40,7 @@ describe 'postgresql::instance_title_prefix' do
       <<~PUPPET
       class { 'postgresql::globals':
         instance_title_prefix => {
+          'main'  => '',
           'inst1' => 'i1_',
           'inst2' => '',
         },

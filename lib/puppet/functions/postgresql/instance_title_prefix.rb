@@ -2,16 +2,17 @@
 
 # @summary Computes the resource title prefix for a given PostgreSQL server instance.
 #
-# The 'main' instance is never prefixed, keeping its resource titles identical
-# to the single-instance behavior. For other instances, the prefix is driven by
-# the `$instance_title_prefix` parameter of the `postgresql::globals` class:
+# All instances, 'main' included, are prefixed when prefixing is activated.
+# The prefix is driven by the `$instance_title_prefix` parameter of the
+# `postgresql::globals` class:
 # * `true` (default) - the automatic prefix `"<instance>|"`.
 # * `false` - no prefix at all.
 # * A hash of instance name to prefix - the given prefix for listed instances,
-#   the automatic prefix for the others.
+#   the automatic prefix for the others (use `'main' => ''` to keep the
+#   single-instance titles for the 'main' instance).
 #
 # @example
-#   postgresql::instance_title_prefix('main')  # ''
+#   postgresql::instance_title_prefix('main')  # 'main|' (default)
 #   postgresql::instance_title_prefix('inst1') # 'inst1|' (default)
 Puppet::Functions.create_function(:'postgresql::instance_title_prefix') do
   # @param instance
@@ -25,8 +26,6 @@ Puppet::Functions.create_function(:'postgresql::instance_title_prefix') do
   end
 
   def default_impl(instance)
-    return '' if instance == 'main'
-
     call_function('include', 'postgresql::params')
     config = closure_scope['postgresql::params::instance_title_prefix']
 

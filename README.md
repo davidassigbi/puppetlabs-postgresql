@@ -291,11 +291,13 @@ profiles::postgres::instances:
 
 #### Instance resource title prefixes
 
-Resources managed for a non-'main' instance (`postgresql::server_instance` and the
-`postgresql::server::*` defines called with an `instance` parameter) get their titles
-prefixed with the instance name, so the same database/role/grant names can be used in
-several instances without duplicate title errors. The `main` instance is never
-prefixed. The prefix is configured globally via `postgresql::globals`:
+Resources managed for an instance (`postgresql::server_instance` and the
+`postgresql::server::*` defines called with an `instance` parameter) get their
+titles prefixed with the instance name, so the same database/role/grant names
+can be used in several instances without duplicate title errors. All instances
+are prefixed, `main` included; to keep the single-instance titles for `main`,
+set its prefix to an empty string (see the hash form below). The prefix is
+configured globally via `postgresql::globals`:
 
 ```puppet
 class { 'postgresql::globals':
@@ -304,6 +306,7 @@ class { 'postgresql::globals':
   # hash: custom prefix per instance (empty string = no prefix for that instance,
   #       unlisted instances fall back to the default "<instance>|" prefix)
   instance_title_prefix => {
+    'main'  => '',
     'test1' => 't1_',
     'test2' => '',
   },
