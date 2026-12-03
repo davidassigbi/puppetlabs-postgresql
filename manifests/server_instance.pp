@@ -3,6 +3,8 @@
 # @param instance_user The user to run the instance as.
 # @param instance_group The group to run the instance as.
 # @param instance_user_homedirectory The home directory of the instance user.
+# @param instance_user_groups Supplementary groups for the instance user (e.g. ['postgres'] to
+#   access a shared group-writable socket directory). Undef (default) leaves group membership unmanaged.
 # @param manage_instance_user_and_group Should Puppet manage the instance user and it's primary group?.
 # @param instance_directories directories needed for the instance. Option to manage the directory properties for each directory.
 # @param initdb_settings Specifies a hash witn parameters for postgresql::server::instance::initdb
@@ -33,6 +35,7 @@ define postgresql::server_instance (
   String[1] $instance_user                          = $instance_name,
   String[1] $instance_group                         = $instance_name,
   Stdlib::Absolutepath $instance_user_homedirectory = "/opt/pgsql/data/home/${instance_user}",
+  Optional[Array[String[1]]] $instance_user_groups  = undef,
   Hash $initdb_settings                             = {},
   Hash $config_settings                             = {},
   Hash $service_settings                            = {},
@@ -67,6 +70,7 @@ define postgresql::server_instance (
       system     => true,
       home       => $instance_user_homedirectory,
       gid        => $instance_group,
+      groups     => $instance_user_groups,
     }
     group { $instance_group:
       system => true,

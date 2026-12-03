@@ -231,4 +231,11 @@ describe 'postgresql::server_instance' do
     it { is_expected.to contain_postgresql_psql('CREATE ROLE rou_test1 ENCRYPTED PASSWORD ****') }
     it { is_expected.to contain_postgresql_psql('CREATE ROLE val_test1 ENCRYPTED PASSWORD ****') }
   end
+
+  context 'with instance_user_groups' do
+    let(:params) { super().merge('instance_user_groups' => ['postgres']) }
+
+    it { is_expected.to compile.with_all_deps }
+    it { is_expected.to contain_user('ins_test1').with_groups(['postgres']) }
+  end
 end
